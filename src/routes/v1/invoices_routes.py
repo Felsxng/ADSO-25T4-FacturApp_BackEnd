@@ -2,6 +2,8 @@ from flask import Blueprint, jsonify, request, g
 
 from src.models.clients import Clients
 from src.models.invoices import Invoices
+from src.models.invoice_details import InvoiceDetails
+from src.models.products import Products
 from src.models.users import Users, Role
 from src.utils.auth import token_required, role_required
 
@@ -48,6 +50,20 @@ def validation_error(errors):
 
 def not_found():
     return jsonify({'success': False, 'message': 'Invoice not found'}), 404
+
+
+def conflict(message):
+    return jsonify({'success': False, 'message': message}), 409
+
+
+def check_can_modify(invoice):
+    """Devuelve la respuesta 409 si la factura no admite cambios, o None si sí los admite.
+    Primero se revisa 'cancelada' y luego 'completada'."""
+    if invoice.active == 0:
+        return conflict('Invoice is cancelled and cannot be modified')
+    if invoice.completed:
+        return conflict('Invoice is completed and cannot be modified')
+    return None
 
 
 # ---------------------------------------------------------------- HU2004
@@ -100,4 +116,77 @@ def get_invoice_by_id(invoice_id):
     invoice = Invoices.get_by_id(invoice_id)
     if not invoice:
         return not_found()
+    return jsonify(invoice.to_dict()), 200
+
+
+# ---------------------------------------------------------------- HU2007
+
+@invoices_bp.route('/invoices/<int:invoice_id>/complete', methods=['PUT'])
+@token_required
+@role_required(Role.ADMIN, Role.SELLER)
+def complete_invoice(invoice_id):
+    invoice = Invoices.get_by_id(invoice_id)
+    if not invoice:
+        return not_found()
+    if invoice.active == 0:
+        return conflict('Invoice is cancelled and cannot be modified')
+    if invoice.completed:
+        return conflict('Invoice is already completed')
+    if not InvoiceDetails.get_by_invoice(invoice.id):
+        return conflict('Invoice has no details and cannot be completed')
+
+    invoice.completed = True
+    invoice.update()
+    return jsonify(invoice.to_dict()), 200
+
+
+@invoices_bp.route('/invoices/<int:invoice_id>', methods=['PUT'])
+@token_required
+@role_required(Role.ADMIN)
+def put_invoices(invoice_id):
+    invoice = Invoices.get_by_id(invoice_id)
+    if not invoice:
+        return not_found()
+    error_409 = check_can_modify(invoice)
+    if error_409:
+        return error_409
+
+    data = request.get_json(silent=True) or {}
+    client_id = data.get('client_id')
+    user_id = data.get('user_id')
+
+    # R1: validar sin asignar
+    errors = {}
+    if client_id is not None:
+        validate_client_id(client_id, errors)
+    if user_id is not None:
+        validate_user_id(user_id, errors)
+    if errors:
+        return validation_error(errors)
+
+    if client_id is not None:
+        invoice.client_id = client_id
+    if user_id is not None:
+        invoice.user_id = user_id
+    invoice.update()
+    return jsonify(invoice.to_dict()), 200
+
+
+@invoices_bp.route('/invoices/<int:invoice_id>', methods=['DELETE'])
+@token_required
+@role_required(Role.ADMIN)
+def cancel_invoice(invoice_id):
+    invoice = Invoices.get_by_id(invoice_id)
+    if not invoice:
+        return not_found()
+    if invoice.active == 0:
+        return conflict('Invoice is already cancelled')
+
+    # devolver al stock las cantidades de todos los productos
+    for detail in InvoiceDetails.get_by_invoice(invoice.id):
+        product = Products.get_by_id(detail.product_id)
+        product.stock = product.stock + detail.quantity
+
+    invoice.active = 0   # no se borra: queda como registro, con su total
+    invoice.update()     # R4: un solo commit al final
     return jsonify(invoice.to_dict()), 200

@@ -99,6 +99,59 @@
                     },
                     "response": [],
                     "protocolProfileBehavior": {}
+                },
+                {
+                    "name": "Login Seller",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "// NCFC: save the access_token in the collection variable \"token\"",
+                                    "const body = pm.response.json();",
+                                    "if (body.access_token) {",
+                                    "    pm.collectionVariables.set(\"token\", body.access_token);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/login",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "login"
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "description": "Login con un usuario SELLER. Guarda su token en {{token}}; para volver a ADMIN ejecute Login.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"carlos@facturapp.com\",\n    \"password\": \"123456\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": [],
+                    "protocolProfileBehavior": {}
                 }
             ]
         },
@@ -377,6 +430,577 @@
                     },
                     "response": [],
                     "protocolProfileBehavior": {}
+                }
+            ]
+        },
+        {
+            "name": "Categories",
+            "item": [
+                {
+                    "name": "Create Category",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/categories",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "categories"
+                            ]
+                        },
+                        "description": "Solo ADMIN. Se necesita al menos una categoría para crear productos.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Calzado\",\n    \"description\": \"Zapatos y tenis\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Get All Categories",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/categories",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "categories"
+                            ]
+                        },
+                        "description": ""
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Clients",
+            "item": [
+                {
+                    "name": "Create Client",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/clients",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "clients"
+                            ]
+                        },
+                        "description": "HU2003 E1 · ADMIN · 201",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"document_type\": \"CC\",\n    \"document_number\": \"1032456789\",\n    \"name\": \"Laura Gómez\",\n    \"email\": \"laura.gomez@example.com\",\n    \"phone\": \"3104567890\",\n    \"address\": \"Calle 45 # 12-30, Bogotá\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Create Client Invalid Data",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/clients",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "clients"
+                            ]
+                        },
+                        "description": "HU2003 E2 · 400",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"document_type\": \"TI\",\n    \"document_number\": \"\",\n    \"name\": \"\",\n    \"email\": \"correo-invalido\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Get All Clients",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/clients?page=1&per_page=3",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "clients"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "3"
+                                }
+                            ]
+                        },
+                        "description": "HU2003 E5 · ADMIN, SELLER"
+                    }
+                },
+                {
+                    "name": "Get Client By Id",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/clients/1",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "clients",
+                                "1"
+                            ]
+                        },
+                        "description": "ADMIN, SELLER · 404 si no existe"
+                    }
+                },
+                {
+                    "name": "Update Client",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/clients/1",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "clients",
+                                "1"
+                            ]
+                        },
+                        "description": "HU2003 E6 · ADMIN · actualización parcial",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"phone\": \"3209876543\",\n    \"address\": \"Carrera 7 # 80-15, Bogotá\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Deactivate Client",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/clients/3",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "clients",
+                                "3"
+                            ]
+                        },
+                        "description": "HU2003 E8 · ADMIN",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"active\": 0\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Invoices",
+            "item": [
+                {
+                    "name": "Create Invoice",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices"
+                            ]
+                        },
+                        "description": "HU2004 · ADMIN o SELLER. Un SELLER solo puede usar su propio user_id.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"client_id\": 1,\n    \"user_id\": 2\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Get All Invoices",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices?page=1&per_page=3",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "3"
+                                }
+                            ]
+                        },
+                        "description": "HU2004 E7"
+                    }
+                },
+                {
+                    "name": "Get Invoice By Id",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices/1",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices",
+                                "1"
+                            ]
+                        },
+                        "description": "HU2004 E7 · 404 si no existe"
+                    }
+                },
+                {
+                    "name": "Update Invoice",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices/2",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices",
+                                "2"
+                            ]
+                        },
+                        "description": "HU2007 E1 · solo ADMIN · factura abierta",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"client_id\": 1\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Complete Invoice",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices/1/complete",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices",
+                                "1",
+                                "complete"
+                            ]
+                        },
+                        "description": "HU2007 E5 · ADMIN, SELLER · sin body"
+                    }
+                },
+                {
+                    "name": "Cancel Invoice",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices/1",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices",
+                                "1"
+                            ]
+                        },
+                        "description": "HU2007 E7 · solo ADMIN · devuelve el stock"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "InvoiceDetails",
+            "item": [
+                {
+                    "name": "Add Product To Invoice",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices/1/details",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices",
+                                "1",
+                                "details"
+                            ]
+                        },
+                        "description": "HU2005 E1 · 201 si es nuevo, 200 si el producto ya estaba (suma la cantidad)",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"product_id\": 1,\n    \"quantity\": 2\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Get Invoice Details",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices/1/details",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices",
+                                "1",
+                                "details"
+                            ]
+                        },
+                        "description": "HU2005 E8 · encabezado (invoice_id, total) con su detalle"
+                    }
+                },
+                {
+                    "name": "Update Invoice Detail",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices/1/details/1",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices",
+                                "1",
+                                "details",
+                                "1"
+                            ]
+                        },
+                        "description": "HU2006 E1 · solo ADMIN",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"quantity\": 4\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Invoice Detail",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "http://127.0.0.1:5000/api/v1/invoices/1/details/2",
+                            "protocol": "http",
+                            "host": [
+                                "127",
+                                "0",
+                                "0",
+                                "1"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "v1",
+                                "invoices",
+                                "1",
+                                "details",
+                                "2"
+                            ]
+                        },
+                        "description": "HU2006 E4 · solo ADMIN"
+                    }
                 }
             ]
         }
