@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 from src.models.products import Products
+from src.models.categories import Categories
 from src.models.users import Role  # NCFC: roles used by role_required
 from src.utils.auth import token_required, role_required  # NCFC: role_required added
 
@@ -107,7 +108,7 @@ def put_products(product_id):
     if not product:
         return jsonify({'success': False,
                          'message': 'Product not found'}), 404
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     name = data.get('name')
     description = data.get('description')
     price = data.get('price')
@@ -115,43 +116,61 @@ def put_products(product_id):
     category_id = data.get('category_id')
     errors = {}
 
-    if product.name != name:
-        existing_product = Products.get_by_name(name)
-        if existing_product:
-            errors['name'] = 'name must be unique'
+    # R1: primero se valida TODO sin tocar el objeto product
+    if name is not None and name != product.name and Products.get_by_name(name):
+        errors['name'] = 'name must be unique'
 
-    if name is not None:
-        product.name = name   
-
-    if description is not None:
-        product.description = description
     if price is not None:
-        try:
-            price = float(price)
-            if price < 0:
-                errors['price'] = 'price must be a non-negative number'
-            else:
-                product.price = price
-        except ValueError:
-            errors['price'] = 'price must be a number'
+        price, error = validate_non_negative_number(price, 'price')
+        if error:
+            errors['price'] = error
+
     if stock is not None:
-        try:
-            stock = float(stock)
-            if stock < 0:
-                errors['stock'] = 'stock must be a non-negative number'
-            else:
-                product.stock = stock
-        except ValueError:
-            errors['stock'] = 'stock must be a number'
-    if category_id is not None:
-        product.category_id = category_id
-    if errors:    
+        stock, error = validate_non_negative_number(stock, 'stock')
+        if error:
+            errors['stock'] = error
+
+    if category_id is not None and not Categories.get_by_id(category_id):
+        errors['category_id'] = 'category_id does not exist'
+
+    if errors:
+        # el producto sigue intacto: no se asignó nada
         return jsonify({ 'success': False,
                          'message': 'Errors in data validation',
                          'validation-errors': errors
-                       }), 400    
+                       }), 400
+
+    # Solo si no hay errores se asignan los campos que llegaron
+    if name is not None:
+        product.name = name
+    if description is not None:
+        product.description = description
+    if price is not None:
+        product.price = price
+    if stock is not None:
+        product.stock = stock
+    if category_id is not None:
+        product.category_id = category_id
+
     Products.update(product)
-    return jsonify({
+    return jsonify(product_to_dict(product)), 200
+
+
+def validate_non_negative_number(value, field):
+    """Convierte value a número. Devuelve (numero, None) o (None, mensaje de error)."""
+    if isinstance(value, bool):
+        return None, f'{field} must be a number'
+    try:
+        number = float(value)
+    except (ValueError, TypeError):
+        return None, f'{field} must be a number'
+    if number < 0:
+        return None, f'{field} must be a non-negative number'
+    return number, None
+
+
+def product_to_dict(product):
+    return {
         'id': product.id,
         'name': product.name,
         'description': product.description,
@@ -159,4 +178,4 @@ def put_products(product_id):
         'stock': product.stock,
         'category_id': product.category_id,
         'active': product.active
-    })
+    }
