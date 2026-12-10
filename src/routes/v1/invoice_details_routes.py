@@ -44,6 +44,18 @@ def invoice_not_found():
     return jsonify({'success': False, 'message': 'Invoice not found'}), 404
 
 
+def detail_not_found():
+    return jsonify({'success': False, 'message': 'Invoice detail not found'}), 404
+
+
+def find_detail(invoice, detail_id):
+    """El detalle debe existir y pertenecer a la factura de la URL."""
+    detail = InvoiceDetails.get_by_id(detail_id)
+    if not detail or detail.invoice_id != invoice.id:
+        return None
+    return detail
+
+
 # ---------------------------------------------------------------- HU2005
 
 @invoice_details_bp.route('/invoices/<int:invoice_id>/details', methods=['POST'])
@@ -116,3 +128,58 @@ def get_invoice_details(invoice_id):
         'total': invoice.total,
         'data': [detail.to_dict() for detail in InvoiceDetails.get_by_invoice(invoice.id)]
     }), 200
+
+
+# ---------------------------------------------------------------- HU2006
+
+@invoice_details_bp.route('/invoices/<int:invoice_id>/details/<int:detail_id>', methods=['PUT'])
+@token_required
+@role_required(Role.ADMIN)
+def put_invoice_details(invoice_id, detail_id):
+    invoice = Invoices.get_by_id(invoice_id)
+    if not invoice:
+        return invoice_not_found()
+    detail = find_detail(invoice, detail_id)
+    if not detail:
+        return detail_not_found()
+    error_409 = check_can_modify(invoice)
+    if error_409:
+        return error_409
+
+    data = request.get_json(silent=True) or {}
+    quantity, error = validate_quantity(data.get('quantity'))
+    if error:
+        return validation_error({'quantity': error})
+
+    product = Products.get_by_id(detail.product_id)
+    # positiva si aumenta, negativa si disminuye
+    difference = quantity - detail.quantity
+    if difference > 0 and difference > product.stock:
+        return validation_error({'quantity': f'not enough stock, available: {product.stock}'})
+
+    product.stock = product.stock - difference
+    invoice.total = round(invoice.total + difference * detail.unit_price, 2)
+    detail.quantity = quantity
+    detail.update()  # R4
+    return jsonify(detail.to_dict()), 200
+
+
+@invoice_details_bp.route('/invoices/<int:invoice_id>/details/<int:detail_id>', methods=['DELETE'])
+@token_required
+@role_required(Role.ADMIN)
+def delete_invoice_details(invoice_id, detail_id):
+    invoice = Invoices.get_by_id(invoice_id)
+    if not invoice:
+        return invoice_not_found()
+    detail = find_detail(invoice, detail_id)
+    if not detail:
+        return detail_not_found()
+    error_409 = check_can_modify(invoice)
+    if error_409:
+        return error_409
+
+    product = Products.get_by_id(detail.product_id)
+    product.stock = product.stock + detail.quantity
+    invoice.total = round(invoice.total - detail.quantity * detail.unit_price, 2)
+    detail.delete()  # borra el detalle y guarda stock y total en el mismo commit
+    return jsonify({'success': True, 'message': 'Invoice detail deleted'}), 200
