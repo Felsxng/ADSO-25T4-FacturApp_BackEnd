@@ -59,46 +59,51 @@ def get_product_by_id(product_id):
 @token_required  # NCFC: requires a valid token
 @role_required(Role.ADMIN)  # NCFC: only ADMIN can create products
 def post_products():
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     name = data.get('name')
     description = data.get('description')
     price = data.get('price')
-    stock = data.get('stock', 0)
+    stock = data.get('stock')
+    if stock is None:
+        stock = 0  # stock es opcional, por defecto 0
     category_id = data.get('category_id')
     errors = {}
+
+    # 1. Validar todo, acumulando los errores
     if not name:
-        errors['name'] = 'name is required' 
-    else:
-        existing_product = Products.get_by_name(name)
-        if existing_product:
-            errors['name'] = 'name must be unique'
-    if not price:
+        errors['name'] = 'name is required'
+    elif Products.get_by_name(name):
+        errors['name'] = 'name must be unique'
+
+    # R2: en números "obligatorio" se valida con is None (el 0 es un precio válido)
+    if price is None:
         errors['price'] = 'price is required'
     else:
-        try:
-            price = float(price)
-            if price < 0:
-                errors['price'] = 'price must be a non-negative number'
-        except ValueError:
-            errors['price'] = 'price must be a number'    
-    if not category_id:
+        price, error = validate_non_negative_number(price, 'price')
+        if error:
+            errors['price'] = error
+
+    stock, error = validate_non_negative_number(stock, 'stock')
+    if error:
+        errors['stock'] = error
+
+    # R3: la llave foránea se verifica antes de guardar
+    if category_id is None:
         errors['category_id'] = 'category_id is required'
-    if errors:    
+    elif not Categories.get_by_id(category_id):
+        errors['category_id'] = 'category_id does not exist'
+
+    if errors:
         return jsonify({ 'success': False,
                          'message': 'Errors in data validation',
                          'validation-errors': errors
-                       }), 400    
-    new_product = Products(name=name, description=description, price=price, stock=stock, category_id=category_id)    
+                       }), 400
+
+    # 2. Crear y guardar
+    new_product = Products(name=name, description=description, price=price, stock=stock, category_id=category_id)
     Products.save(new_product)
-    return jsonify({
-        'id': new_product.id,
-        'name': new_product.name,
-        'description': new_product.description,
-        'price': new_product.price,
-        'stock': new_product.stock,
-        'category_id': new_product.category_id,
-        'active': new_product.active
-    }), 201
+    return jsonify(product_to_dict(new_product)), 201
+
 
 @products_bp.route('/products/<int:product_id>', methods=['PUT'])
 @token_required  # NCFC: requires a valid token
